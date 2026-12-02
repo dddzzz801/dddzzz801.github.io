@@ -1,0 +1,1670 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Somna 眠境 — 您的私人深度睡眠伴侣</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600;700&family=Noto+Sans+SC:wght@300;400;500;700;900&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg-color: #faf7f2;
+      --text-color: #18181b;
+      --muted-color: #6b7280;
+      --card-bg: rgba(255, 255, 255, 0.86);
+      --card-border: rgba(24, 24, 27, 0.08);
+      --accent-color: #4f46e5;
+      --vignette-opacity: 0;
+      --blood-vignette: 0;
+      --scanline-opacity: 0;
+      --aberration: 0px;
+      --rail-opacity: 0;
+    }
+
+    * { box-sizing: border-box; }
+
+    html {
+      scroll-behavior: smooth;
+      font-family: 'Inter', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      background-color: var(--bg-color);
+      color: var(--text-color);
+      overflow-x: hidden;
+      transition: background-color 0.14s linear, color 0.14s linear;
+    }
+
+    .font-mono-tech {
+      font-family: 'JetBrains Mono', 'Noto Sans SC', monospace;
+    }
+
+    .somna-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      transition: transform 0.2s ease, border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    body.corrupted .somna-card {
+      box-shadow: 0 0 28px rgba(185, 28, 28, 0.22);
+      animation: borderFlicker 3.4s infinite;
+    }
+
+    @keyframes borderFlicker {
+      0%, 92%, 100% { border-color: rgba(220, 38, 38, 0.45); }
+      94% { border-color: rgba(255, 0, 0, 0.95); }
+      96% { border-color: rgba(80, 0, 0, 0.25); }
+      98% { border-color: rgba(255, 0, 0, 0.85); }
+    }
+
+    /* ===================================================== */
+    /* ATMOSPHERIC, FLICKER & SUBLIMINAL OVERLAYS            */
+    /* ===================================================== */
+    #vignette-overlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 40;
+      opacity: var(--vignette-opacity);
+      background: radial-gradient(circle at center, transparent 28%, rgba(0, 0, 0, 0.95) 100%);
+    }
+
+    #blood-overlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 41;
+      opacity: var(--blood-vignette);
+      background: radial-gradient(circle at center, transparent 42%, rgba(153, 27, 27, 0.62) 100%);
+      animation: heartbeatPulse 1.45s ease-in-out infinite;
+    }
+
+    @keyframes heartbeatPulse {
+      0%, 100% { transform: scale(1); }
+      15% { transform: scale(1.03); }
+      30% { transform: scale(1); }
+      45% { transform: scale(1.05); }
+      65% { transform: scale(1); }
+    }
+
+    #scanlines-overlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 42;
+      opacity: var(--scanline-opacity);
+      background: repeating-linear-gradient(
+        0deg,
+        rgba(0, 0, 0, 0.36) 0px,
+        rgba(0, 0, 0, 0.36) 1px,
+        transparent 1px,
+        transparent 3px
+      );
+    }
+
+    /* Irregular Dying-Fluorescent-Bulb Flicker Overlay */
+    #flicker-overlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 65;
+      opacity: 0;
+      background: #000;
+      transition: opacity 0.04s linear;
+    }
+
+    /* 120ms Subliminal Flash Overlay */
+    #subliminal-overlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 70;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: rgba(8, 0, 0, 0.88);
+    }
+    #subliminal-overlay.show {
+      display: flex;
+    }
+    #subliminal-text {
+      color: #ff0000;
+      font-weight: 900;
+      font-size: clamp(2.8rem, 9vw, 6.5rem);
+      letter-spacing: 0.25em;
+      text-shadow: -4px 0 0 rgba(0, 255, 255, 0.5), 4px 0 0 rgba(255, 0, 0, 0.9), 0 0 32px rgba(255, 0, 0, 0.85);
+      user-select: none;
+    }
+
+    /* ===================================================== */
+    /* DENSE BLOOD-RED CHAOTIC LEFT & RIGHT TEXT RAILS       */
+    /* ===================================================== */
+    .horror-rail {
+      position: fixed;
+      top: 0;
+      bottom: 0;
+      width: clamp(86px, 16vw, 230px);
+      pointer-events: none;
+      z-index: 46;
+      overflow: hidden;
+      opacity: var(--rail-opacity);
+      transition: opacity 0.45s ease;
+    }
+    #left-horror-rail {
+      left: 0;
+      background: linear-gradient(90deg, rgba(25, 0, 0, 0.65) 0%, transparent 100%);
+    }
+    #right-horror-rail {
+      right: 0;
+      background: linear-gradient(270deg, rgba(25, 0, 0, 0.65) 0%, transparent 100%);
+    }
+
+    .chaos-frag {
+      position: absolute;
+      font-weight: 900;
+      line-height: 1.05;
+      white-space: nowrap;
+      user-select: none;
+      text-shadow:
+        -2px 0 0 rgba(0, 255, 255, 0.38),
+        2px 0 0 rgba(255, 0, 0, 0.85),
+        0 0 12px rgba(204, 0, 0, 0.75);
+      will-change: transform, opacity;
+    }
+
+    .chaos-vertical {
+      writing-mode: vertical-rl;
+      text-orientation: upright;
+      letter-spacing: 0.12em;
+    }
+
+    @keyframes chaosJitter {
+      0%, 100% { transform: translate(0, 0) rotate(var(--rot, 0deg)); opacity: var(--base-op, 0.85); }
+      20% { transform: translate(-3px, 2px) rotate(calc(var(--rot, 0deg) + 2deg)); opacity: 0.4; }
+      45% { transform: translate(4px, -2px) rotate(calc(var(--rot, 0deg) - 2deg)); opacity: 1; }
+      70% { transform: translate(-2px, -3px) rotate(var(--rot, 0deg)); opacity: 0.55; }
+    }
+
+    @keyframes glitchSlice {
+      0%, 82%, 100% { clip-path: inset(0 0 0 0); }
+      85% { clip-path: inset(18% 0 42% 0); }
+      90% { clip-path: inset(58% 0 12% 0); }
+      95% { clip-path: inset(8% 0 65% 0); }
+    }
+
+    .chaos-anim {
+      animation: chaosJitter var(--dur, 1.8s) infinite steps(2, end), glitchSlice 2.7s infinite;
+    }
+
+    /* ===================================================== */
+    /* CHROMATIC ABERRATION & SHAKE                          */
+    /* ===================================================== */
+    .chromatic-target {
+      text-shadow:
+        calc(var(--aberration) * -1) 0 0 rgba(255, 0, 0, 0.85),
+        var(--aberration) 0 0 rgba(34, 211, 238, 0.65);
+    }
+
+    @keyframes violentShake {
+      0% { transform: translate(0, 0) scale(1.04); }
+      15% { transform: translate(-18px, 12px) scale(1.06); }
+      30% { transform: translate(20px, -14px) scale(1.05); }
+      45% { transform: translate(-22px, -10px) scale(1.08); }
+      60% { transform: translate(16px, 18px) scale(1.05); }
+      75% { transform: translate(-14px, 8px) scale(1.07); }
+      90% { transform: translate(10px, -12px) scale(1.04); }
+      100% { transform: translate(0, 0) scale(1.02); }
+    }
+    .shake-violent {
+      animation: violentShake 0.12s linear infinite;
+    }
+
+    @keyframes subtleGlitch {
+      0%, 88%, 100% { transform: translate(0, 0) skewX(0deg); }
+      90% { transform: translate(-4px, 1px) skewX(6deg); }
+      93% { transform: translate(5px, -1px) skewX(-7deg); }
+      96% { transform: translate(-2px, 0) skewX(3deg); }
+    }
+    .glitch-active {
+      animation: subtleGlitch 2.2s infinite;
+    }
+
+    /* Background Abyss Eyes Layer */
+    #bg-eyes-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 5;
+      opacity: 0;
+      transition: opacity 0.7s ease;
+    }
+
+    /* Fullscreen Jumpscare Overlay */
+    #jumpscare-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 220;
+      background: #000;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    #jumpscare-overlay.active {
+      display: flex;
+    }
+
+    /* Scroll Resistance Overlay */
+    #resist-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 160;
+      background: rgba(6, 0, 0, 0.9);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      pointer-events: all;
+    }
+    #resist-overlay.active {
+      display: flex;
+    }
+
+    /* Fake Camera Toast */
+    #cam-toast {
+      transform: translateY(-150%);
+      transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    #cam-toast.show {
+      transform: translateY(0);
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-indigo-500/30">
+
+  <!-- Background Cursor-Tracking Eyes -->
+  <canvas id="bg-eyes-canvas"></canvas>
+
+  <!-- Atmospheric Overlays -->
+  <div id="vignette-overlay"></div>
+  <div id="blood-overlay"></div>
+  <div id="scanlines-overlay"></div>
+  <div id="flicker-overlay"></div>
+
+  <!-- 120ms Subliminal Flash Overlay -->
+  <div id="subliminal-overlay">
+    <span id="subliminal-text" class="font-mono-tech">快回头</span>
+  </div>
+
+  <!-- Dense Blood-Red Glitched/Chaotic Left & Right Rails -->
+  <div id="left-horror-rail" class="horror-rail" aria-hidden="true"></div>
+  <div id="right-horror-rail" class="horror-rail" aria-hidden="true"></div>
+
+  <!-- ===================================================== -->
+  <!-- 1. ENTRY OVERLAY (AUDIO UNLOCK TRAP)                  -->
+  <!-- ===================================================== -->
+  <div id="audio-trap-modal" class="fixed inset-0 z-[130] flex items-center justify-center p-4 bg-[#faf7f2]/90 backdrop-blur-xl transition-opacity duration-500">
+    <div class="max-w-md w-full bg-white rounded-3xl p-7 sm:p-9 shadow-[0_24px_70px_rgba(0,0,0,0.08)] border border-zinc-200/80 text-center space-y-6">
+      <div class="w-14 h-14 mx-auto rounded-2xl bg-indigo-50 flex items-center justify-center text-indigo-600 shadow-inner">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+        </svg>
+      </div>
+      <div class="space-y-2.5">
+        <p class="text-xs font-medium tracking-widest uppercase text-indigo-600">SOMNA ACOUSTICS™</p>
+        <h2 class="text-xl sm:text-2xl font-bold text-zinc-900">开启 432Hz 沉浸式雨声助眠体验</h2>
+        <p class="text-sm text-zinc-500 leading-relaxed">
+          建议佩戴耳机以获得完整的空间声场与夜间呼吸同步演示。
+        </p>
+      </div>
+      <div class="space-y-3 pt-1">
+        <button id="unlock-audio-btn" type="button" class="w-full py-3.5 px-5 rounded-2xl bg-zinc-900 hover:bg-zinc-800 text-white text-sm sm:text-base font-medium shadow-lg transition-all active:scale-[0.98] cursor-pointer">
+          🎧 开启沉浸式雨声体验 (推荐佩戴耳机)
+        </button>
+        <button id="silent-browse-btn" type="button" class="text-xs text-zinc-400 hover:text-zinc-600 transition-colors cursor-pointer py-1">
+          静音浏览
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================== -->
+  <!-- FAKE SYSTEM GREEN CAMERA INDICATOR & TOAST            -->
+  <!-- ===================================================== -->
+  <div id="fake-cam-pill" class="fixed top-3 right-3 sm:top-4 sm:right-5 z-[115] hidden items-center gap-2 px-3 py-1.5 rounded-full bg-black/90 border border-zinc-800 text-[11px] font-mono-tech text-zinc-200 shadow-xl backdrop-blur-md">
+    <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_10px_#34d399] animate-pulse"></span>
+    <span>前置摄像头使用中</span>
+  </div>
+
+  <div id="cam-toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-[110] w-[92%] max-w-md px-4 py-3 rounded-2xl bg-zinc-950/95 border border-emerald-500/40 text-xs sm:text-sm font-mono-tech text-emerald-300 shadow-2xl flex items-center gap-3">
+    <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0 animate-ping"></span>
+    <span>前置摄像头已静默开启 · 正在分析微表情</span>
+  </div>
+
+  <!-- ===================================================== -->
+  <!-- FULLSCREEN PROCEDURAL JUMPSCARE OVERLAY               -->
+  <!-- ===================================================== -->
+  <div id="jumpscare-overlay">
+    <canvas id="jumpscareCanvas" class="w-full h-full block shake-violent"></canvas>
+  </div>
+
+  <!-- ===================================================== -->
+  <!-- 85% SCROLL RESISTANCE OVERLAY                         -->
+  <!-- ===================================================== -->
+  <div id="resist-overlay">
+    <p class="text-red-600 text-3xl sm:text-5xl font-black tracking-[0.22em] text-center px-6 shake-violent font-mono-tech">
+      别滑了。它听见了。
+    </p>
+  </div>
+
+  <!-- ===================================================== -->
+  <!-- NAVIGATION BAR                                        -->
+  <!-- ===================================================== -->
+  <header class="fixed top-0 left-0 right-0 z-50 border-b transition-colors duration-300" style="background: var(--card-bg); border-color: var(--card-border); backdrop-filter: blur(16px);">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+      <a href="#stage-1" class="flex items-center gap-2.5">
+        <svg width="28" height="28" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path id="nav-moon" d="M23.5 24.5C17.7 24.5 13 19.8 13 14C13 10.6 14.6 7.6 17.1 5.7C11.2 6.2 6.5 11.2 6.5 17.2C6.5 23.6 11.7 28.8 18.1 28.8C22.4 28.8 26.2 26.4 28.2 22.9C26.8 23.9 25.2 24.5 23.5 24.5Z" fill="var(--accent-color)" />
+          <g id="nav-eye" opacity="0">
+            <path d="M3 18C7 10.5 12.2 7.5 18 7.5C23.8 7.5 29 10.5 33 18C29 25.5 23.8 28.5 18 28.5C12.2 28.5 7 25.5 3 18Z" stroke="#ff0000" stroke-width="2" fill="#050000" />
+            <circle cx="18" cy="18" r="5.2" fill="#991b1b" />
+            <circle cx="18" cy="18" r="2" fill="#ffffff" />
+          </g>
+        </svg>
+        <span id="nav-brand" class="font-semibold text-base sm:text-lg tracking-tight chromatic-target">Somna 眠境</span>
+      </a>
+
+      <div class="flex items-center gap-3">
+        <button id="audio-toggle-btn" type="button" class="px-3 py-1.5 rounded-full text-xs font-medium border transition-colors cursor-pointer" style="border-color: var(--card-border); background: var(--card-bg);">
+          🎧 音效: 关
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="relative z-10 pt-20">
+
+    <!-- ===================================================== -->
+    <!-- STAGE 1 (0%–25%): WARM SERENE WELLNESS + SUBTLE HINTS -->
+    <!-- ===================================================== -->
+    <section id="stage-1" class="max-w-5xl mx-auto px-4 sm:px-6 pt-12 pb-20 md:pt-20 md:pb-28">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+        <div class="lg:col-span-7 space-y-6">
+          <div id="hero-pill" class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-medium border" style="border-color: var(--card-border); color: var(--accent-color); background: var(--card-bg);">
+            <span class="w-2 h-2 rounded-full animate-pulse" style="background: var(--accent-color);"></span>
+            <span id="hero-pill-text">Somna OS 4.2 · 荣获 2026 红点设计大奖</span>
+          </div>
+
+          <h1 id="hero-title" class="text-4xl sm:text-5xl lg:text-6xl font-bold leading-[1.15] tracking-tight chromatic-target">
+            您的私人深度睡眠伴侣。
+          </h1>
+
+          <p id="hero-desc" class="text-base sm:text-lg leading-relaxed max-w-xl" style="color: var(--muted-color);">
+            融合医用级毫米波雷达与 432Hz 自适应声学算法。从您躺下的那一刻起，Somna 悄然接管卧室光线与声场，让您彻底放心地闭上眼睛。
+          </p>
+
+          <div class="flex flex-wrap gap-3.5 pt-2">
+            <a href="#stage-2" id="hero-cta" class="px-7 py-3.5 rounded-full text-sm sm:text-base font-medium text-white shadow-lg transition-transform active:scale-95" style="background: var(--accent-color);">
+              预约免费体验
+            </a>
+            <a href="#stage-3" class="px-7 py-3.5 rounded-full text-sm sm:text-base font-medium border transition-colors" style="border-color: var(--card-border); background: var(--card-bg);">
+              查看实时守护
+            </a>
+          </div>
+        </div>
+
+        <!-- Sleep Quality Metrics Card -->
+        <div class="lg:col-span-5">
+          <div class="somna-card rounded-3xl p-6 sm:p-8 shadow-2xl space-y-6">
+            <div class="flex items-center justify-between border-b pb-4" style="border-color: var(--card-border);">
+              <div>
+                <p class="text-xs font-mono-tech uppercase tracking-wider" style="color: var(--muted-color);">SOMNA LIVE · 卧室主控</p>
+                <h2 id="widget-status" class="text-lg font-semibold mt-0.5">状态：极度安稳</h2>
+              </div>
+              <span id="widget-dot" class="w-3 h-3 rounded-full bg-emerald-500 shadow-[0_0_12px_rgba(16,185,129,0.8)]"></span>
+            </div>
+
+            <div class="text-center py-4 rounded-2xl border" style="border-color: var(--card-border); background: rgba(127,127,140,0.05);">
+              <p class="text-xs" style="color: var(--muted-color);">昨晚综合睡眠评分</p>
+              <p id="widget-score" class="text-5xl font-bold mt-2 font-mono-tech" style="color: var(--accent-color);">98<span class="text-xl font-normal ml-1">分</span></p>
+              <p id="widget-score-sub" class="text-xs mt-2 text-emerald-600 font-medium">深度睡眠占比 41% · 零惊醒</p>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3 text-center">
+              <div class="rounded-xl p-3 border" style="border-color: var(--card-border);">
+                <p class="text-xs" style="color: var(--muted-color);">静息心率</p>
+                <p id="widget-hr" class="text-xl font-bold mt-1 font-mono-tech">56 bpm</p>
+              </div>
+              <div class="rounded-xl p-3 border" style="border-color: var(--card-border);">
+                <p class="text-xs" style="color: var(--muted-color);">已接入设备</p>
+                <p id="widget-dev" class="text-xs font-bold mt-2 font-mono-tech truncate">你抽屉里的旧手机</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Subtle Uncanny Timeline -->
+      <div class="mt-16 max-w-3xl mx-auto space-y-3.5">
+        <div class="somna-card rounded-2xl p-4 sm:p-5 flex items-start gap-4">
+          <span class="font-mono-tech text-xs font-semibold px-2.5 py-1 rounded bg-indigo-500/10 text-indigo-500 shrink-0 mt-0.5">23:15</span>
+          <p class="text-sm sm:text-base">检测到您已闭眼，自动调暗卧室灯光并开启 432Hz 助眠雨声。</p>
+        </div>
+        <div class="somna-card rounded-2xl p-4 sm:p-5 flex items-start gap-4">
+          <span class="font-mono-tech text-xs font-semibold px-2.5 py-1 rounded bg-indigo-500/10 text-indigo-500 shrink-0 mt-0.5">01:40</span>
+          <p class="text-sm sm:text-base">进入深度慢波睡眠。已静默备份您梦中呼唤的每一个名字。</p>
+        </div>
+        <div class="somna-card rounded-2xl p-4 sm:p-5 flex items-start gap-4 border-amber-500/30">
+          <span class="font-mono-tech text-xs font-semibold px-2.5 py-1 rounded bg-amber-500/15 text-amber-600 shrink-0 mt-0.5">03:14</span>
+          <p class="text-sm sm:text-base">确认床底呼吸频率与您同步。已自动锁止卧室门锁，防止打扰。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================== -->
+    <!-- STAGE 2 (25%–55%): SURVEILLANCE + JUMPSCARE 1 BAIT    -->
+    <!-- ===================================================== -->
+    <section id="stage-2" class="max-w-4xl mx-auto px-4 sm:px-6 py-20 md:py-28 space-y-14">
+      <!-- Real Device Fingerprinting HUD -->
+      <div class="rounded-3xl border border-zinc-700/60 bg-[#0b0d12]/95 p-6 sm:p-8 shadow-2xl font-mono-tech space-y-5 text-zinc-200">
+        <div class="flex items-center justify-between border-b border-zinc-800 pb-3 text-xs text-red-500">
+          <span class="flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-red-600 animate-ping"></span> SOMNA TELEMETRY · 实时终端接管</span>
+          <span id="hud-clock">00:00:00</span>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-4 text-xs sm:text-sm">
+          <div class="p-3 rounded-xl bg-black/60 border border-zinc-800/80">
+            <p class="text-zinc-500 text-[11px]">操作系统 / 终端</p>
+            <p id="fp-os" class="text-zinc-200 mt-1 font-semibold">--</p>
+          </div>
+          <div class="p-3 rounded-xl bg-black/60 border border-zinc-800/80">
+            <p class="text-zinc-500 text-[11px]">屏幕分辨率</p>
+            <p id="fp-res" class="text-zinc-200 mt-1 font-semibold">--</p>
+          </div>
+          <div class="p-3 rounded-xl bg-black/60 border border-zinc-800/80">
+            <p class="text-zinc-500 text-[11px]">剩余电量</p>
+            <p id="fp-bat" class="text-zinc-200 mt-1 font-semibold">读取中...</p>
+          </div>
+          <div class="p-3 rounded-xl bg-black/60 border border-zinc-800/80">
+            <p class="text-zinc-500 text-[11px]">当前时区</p>
+            <p id="fp-tz" class="text-zinc-200 mt-1 font-semibold truncate">--</p>
+          </div>
+          <div class="p-3 rounded-xl bg-black/60 border border-zinc-800/80">
+            <p class="text-zinc-500 text-[11px]">页面停留时长</p>
+            <p id="fp-stay" class="text-zinc-200 mt-1 font-semibold">0 秒</p>
+          </div>
+          <div class="p-3 rounded-xl bg-red-950/35 border border-red-800/50">
+            <p class="text-red-400 text-[11px]">前置光学状态</p>
+            <p class="text-red-500 mt-1 font-semibold animate-pulse">已锁定瞳孔</p>
+          </div>
+        </div>
+
+        <div class="p-4 rounded-xl bg-red-950/30 border border-red-600/40 text-xs sm:text-sm text-red-400 leading-relaxed">
+          环境光检测：<strong class="text-red-300">偏暗</strong> | 房间内检测到生命体征：<strong class="text-red-500 text-base">2</strong> | 第二目标位置：<strong class="text-red-300">你正后方 1.1 米</strong>
+        </div>
+      </div>
+
+      <!-- JUMPSCARE 1 BAIT INTERACTION (~42%) -->
+      <div class="somna-card rounded-3xl p-7 sm:p-10 text-center space-y-5 shadow-2xl">
+        <p class="text-xs font-mono-tech uppercase tracking-widest text-indigo-400">BIOMETRIC QUICK SCAN</p>
+        <h3 class="text-2xl sm:text-3xl font-bold chromatic-target">实时静息心率 &amp; 异常录音检测</h3>
+        <p class="text-sm max-w-md mx-auto" style="color: var(--muted-color);">
+          通过屏幕反光与微表情波动，1.4 秒测出您此刻的真实心率，并回放昨晚 03:14 录制的卧室异常声响。
+        </p>
+        <div class="pt-2">
+          <button id="js1-bait-btn" type="button" class="px-8 py-4 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-sm sm:text-base shadow-[0_0_30px_rgba(79,70,229,0.45)] transition-all active:scale-95 cursor-pointer">
+            点击检测当前静息心率
+          </button>
+        </div>
+        <p id="js1-status" class="text-xs sm:text-sm font-mono-tech text-emerald-400 min-h-[20px]"></p>
+      </div>
+    </section>
+
+    <!-- ===================================================== -->
+    <!-- STAGE 3 (55%–85%): HORROR SHIFT + CCTV JUMPSCARE 2    -->
+    <!-- ===================================================== -->
+    <section id="stage-3" class="max-w-4xl mx-auto px-4 sm:px-6 py-20 md:py-28 space-y-16">
+      <!-- Interactive Infrared Night-Vision Bedroom Camera -->
+      <div class="space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <h2 class="text-xl sm:text-2xl font-bold chromatic-target font-mono-tech">CAM-04 · 卧室红外夜视</h2>
+          <button id="cctv-zoom-btn" type="button" class="px-4 py-2 rounded-xl bg-red-900/70 hover:bg-red-700 border border-red-500/60 text-xs font-mono-tech text-red-100 shadow-lg transition-all active:scale-95 cursor-pointer">
+            🔍 放大门缝画面
+          </button>
+        </div>
+
+        <div id="cctv-box" class="relative rounded-3xl overflow-hidden border-2 border-emerald-900/60 bg-black shadow-2xl">
+          <div class="w-full h-72 sm:h-96 md:h-[430px] relative">
+            <canvas id="cctvCanvas" class="w-full h-full block"></canvas>
+            <div class="absolute top-4 left-4 right-4 flex items-center justify-between font-mono-tech text-xs text-emerald-400 pointer-events-none">
+              <span class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-red-600 animate-ping"></span> REC · CAM-04 卧室监控</span>
+              <span id="cctv-time">03:14:09</span>
+            </div>
+            <div class="absolute bottom-4 left-4 right-4 flex items-center justify-between font-mono-tech text-xs bg-black/80 px-3.5 py-2 rounded-lg border border-emerald-500/25 pointer-events-none">
+              <span id="cctv-status" class="text-emerald-300">门缝异常热源 · 正在靠近</span>
+              <span class="text-red-500 animate-pulse">⚠ 距离镜头: <strong id="cctv-dist">3.2m</strong></span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Psychological Breakdown Copy (Scroll Ambush ~76% triggers near here) -->
+      <div class="py-14 text-center space-y-8">
+        <p class="text-xs font-mono-tech tracking-[0.4em] text-red-600 uppercase">SIGNAL LOST · 意识剥离中</p>
+        <h2 class="text-3xl sm:text-5xl font-black text-zinc-100 leading-tight chromatic-target glitch-active">
+          你为什么还在往下滑？<br />
+          <span class="text-red-600">门已经从外面锁上了。</span>
+        </h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-5 text-left font-mono-tech text-xs sm:text-sm">
+          <div class="p-5 rounded-2xl border border-red-900/60 bg-black/85 text-red-400 space-y-2">
+            <p class="text-zinc-500">[03:14:22]</p>
+            <p>检测到您的呼吸频率正在加快。</p>
+          </div>
+          <div class="p-5 rounded-2xl border border-red-900/60 bg-black/85 text-red-400 space-y-2">
+            <p class="text-zinc-500">[03:14:29]</p>
+            <p>别看屏幕反光里你的身后。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================== -->
+    <!-- STAGE 4 (85%–100%): THE ABYSS & PERMANENT CORRUPTION  -->
+    <!-- ===================================================== -->
+    <section id="stage-4" class="pt-10 bg-black text-zinc-100 border-t border-red-950/70">
+      <div class="max-w-3xl mx-auto px-4 sm:px-6 pb-10">
+        <div class="rounded-2xl border border-red-800/80 bg-[#050000] p-6 font-mono-tech text-sm sm:text-base text-red-500 shadow-[0_0_60px_rgba(220,38,38,0.28)]">
+          <span id="abyss-terminal-text"></span><span class="animate-pulse">█</span>
+        </div>
+      </div>
+
+      <!-- Large Procedural Staring Eyes / Distorted Face Canvas -->
+      <div class="relative w-full h-[84vh] min-h-[460px] bg-black overflow-hidden">
+        <canvas id="entityCanvas" class="w-full h-full block"></canvas>
+        <div class="absolute bottom-8 left-0 right-0 text-center pointer-events-none px-4">
+          <p class="font-mono-tech text-xs sm:text-sm tracking-[0.35em] text-red-600 animate-pulse">
+            别 回 头 · 试 着 往 回 滑 逃 跑 看 看
+          </p>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Safety / Reset Hatch Footer -->
+  <footer class="relative z-10 bg-black border-t border-zinc-900 py-10 px-4 text-center font-mono-tech text-xs text-zinc-500 space-y-4">
+    <p>Somna 眠境 · 纯前端心理恐怖恶作剧演示（未采集任何真实摄像头或隐私数据）</p>
+    <button id="reset-btn" type="button" class="px-5 py-2.5 rounded-full border border-zinc-800 text-zinc-400 hover:text-white hover:border-zinc-500 transition-colors cursor-pointer">
+      安全唤醒 / 重置页面 (或连按 3 次 ESC)
+    </button>
+  </footer>
+
+  <script>
+    /*************************************************************************
+     * 1. GLOBAL STATE & TRIGGERS
+     *************************************************************************/
+    let scrollProgress = 0;
+    let realityCorrupted = false;
+    let camToastShown = false;
+    let js2CctvFired = false;
+    let js3ScrollFired = false;
+    let js4EscapeFired = false;
+    let js5TabIdleFired = false;
+    let resistFired = false;
+    let entityTypingStarted = false;
+    let secondsOnPage = 0;
+    let titleCycleTimer = null;
+    let idleTimer = null;
+    let flickerTimer = null;
+    let escCount = 0;
+    let escTimer = null;
+    let pointer = { x: 0.5, y: 0.5 };
+
+    function lerp(a, b, t) {
+      return a + (b - a) * Math.max(0, Math.min(1, t));
+    }
+
+    /*************************************************************************
+     * 2. WEB AUDIO API ENGINE (COMPRESSOR + LIMITER FOR SAFE PUNCHY HORROR)
+     *************************************************************************/
+    const audioEngine = {
+      ctx: null,
+      compressor: null,
+      masterGain: null,
+      isPlaying: false,
+      rainGain: null,
+      rainFilter: null,
+      pad1: null,
+      pad2: null,
+      drone: null,
+      droneGain: null,
+      knockTimer: null,
+      heartbeatTimer: null,
+
+      start() {
+        if (this.isPlaying) return;
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          this.ctx = new AudioCtx();
+
+          // DynamicsCompressorNode + Master Gain Limiter keeps jumpscares punchy & ear-safe
+          this.compressor = this.ctx.createDynamicsCompressor();
+          this.compressor.threshold.setValueAtTime(-16, this.ctx.currentTime);
+          this.compressor.knee.setValueAtTime(16, this.ctx.currentTime);
+          this.compressor.ratio.setValueAtTime(14, this.ctx.currentTime);
+          this.compressor.attack.setValueAtTime(0.002, this.ctx.currentTime);
+          this.compressor.release.setValueAtTime(0.22, this.ctx.currentTime);
+
+          this.masterGain = this.ctx.createGain();
+          this.masterGain.gain.setValueAtTime(0.001, this.ctx.currentTime);
+          this.masterGain.gain.exponentialRampToValueAtTime(0.45, this.ctx.currentTime + 0.9);
+
+          this.masterGain.connect(this.compressor);
+          this.compressor.connect(this.ctx.destination);
+
+          // Stereo Rain / Pink Noise
+          const bufSize = this.ctx.sampleRate * 2;
+          const buf = this.ctx.createBuffer(2, bufSize, this.ctx.sampleRate);
+          for (let ch = 0; ch < 2; ch++) {
+            const out = buf.getChannelData(ch);
+            let b0 = 0, b1 = 0, b2 = 0;
+            for (let i = 0; i < bufSize; i++) {
+              const w = Math.random() * 2 - 1;
+              b0 = 0.997 * b0 + w * 0.029;
+              b1 = 0.985 * b1 + w * 0.032;
+              b2 = 0.950 * b2 + w * 0.048;
+              out[i] = (b0 + b1 + b2 + w * 0.015) * 0.35;
+            }
+          }
+          const rain = this.ctx.createBufferSource();
+          rain.buffer = buf;
+          rain.loop = true;
+
+          this.rainFilter = this.ctx.createBiquadFilter();
+          this.rainFilter.type = 'lowpass';
+          this.rainFilter.frequency.value = 720;
+
+          this.rainGain = this.ctx.createGain();
+          this.rainGain.gain.value = 0.3;
+
+          rain.connect(this.rainFilter);
+          this.rainFilter.connect(this.rainGain);
+          this.rainGain.connect(this.masterGain);
+          rain.start();
+
+          // 432Hz Calming Pad (Detunes into horror dissonance)
+          this.pad1 = this.ctx.createOscillator();
+          this.pad2 = this.ctx.createOscillator();
+          this.pad1.type = 'sine';
+          this.pad2.type = 'triangle';
+          this.pad1.frequency.value = 216;
+          this.pad2.frequency.value = 324;
+
+          const padGain = this.ctx.createGain();
+          padGain.gain.value = 0.13;
+          this.pad1.connect(padGain);
+          this.pad2.connect(padGain);
+          padGain.connect(this.masterGain);
+          this.pad1.start();
+          this.pad2.start();
+
+          // Sub-Bass Horror Drone
+          this.drone = this.ctx.createOscillator();
+          this.drone.type = 'sawtooth';
+          this.drone.frequency.value = 44;
+          const dFilter = this.ctx.createBiquadFilter();
+          dFilter.type = 'lowpass';
+          dFilter.frequency.value = 100;
+          this.droneGain = this.ctx.createGain();
+          this.droneGain.gain.value = 0.001;
+
+          this.drone.connect(dFilter);
+          dFilter.connect(this.droneGain);
+          this.droneGain.connect(this.masterGain);
+          this.drone.start();
+
+          this.isPlaying = true;
+          document.getElementById('audio-toggle-btn').textContent = '🎧 音效: 开';
+          this.updateScroll(scrollProgress);
+          this.scheduleKnocks();
+          this.scheduleHeartbeat();
+        } catch (e) {
+          console.error('Audio init failed:', e);
+        }
+      },
+
+      updateScroll(p) {
+        if (!this.isPlaying || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const eff = realityCorrupted ? Math.max(0.7, p) : p;
+        this.pad1.frequency.setTargetAtTime(lerp(216, 126, eff), now, 0.2);
+        this.pad2.frequency.setTargetAtTime(lerp(324, 134, eff), now, 0.2);
+        this.rainFilter.frequency.setTargetAtTime(lerp(720, 3100, eff), now, 0.2);
+        const dVol = eff < 0.25 ? 0.001 : lerp(0.02, 0.55, (eff - 0.25) / 0.75);
+        this.droneGain.gain.setTargetAtTime(dVol, now, 0.2);
+      },
+
+      playKnock(panVal) {
+        if (!this.isPlaying || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const panner = this.ctx.createStereoPanner ? this.ctx.createStereoPanner() : null;
+        if (panner) {
+          panner.pan.setValueAtTime(panVal, now);
+          panner.connect(this.masterGain);
+        }
+        const dest = panner || this.masterGain;
+        [0, 0.21, 0.42].forEach((offset) => {
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(148, now + offset);
+          osc.frequency.exponentialRampToValueAtTime(46, now + offset + 0.08);
+          g.gain.setValueAtTime(0.001, now + offset);
+          g.gain.linearRampToValueAtTime(0.58, now + offset + 0.006);
+          g.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.11);
+          osc.connect(g);
+          g.connect(dest);
+          osc.start(now + offset);
+          osc.stop(now + offset + 0.12);
+        });
+      },
+
+      scheduleKnocks() {
+        if (!this.isPlaying) return;
+        const p = realityCorrupted ? Math.max(0.7, scrollProgress) : scrollProgress;
+        if (p >= 0.24 && p <= 0.75) {
+          this.playKnock(Math.random() < 0.5 ? -0.9 : 0.9);
+        }
+        this.knockTimer = setTimeout(() => this.scheduleKnocks(), 5000 + Math.random() * 3500);
+      },
+
+      scheduleHeartbeat() {
+        if (!this.isPlaying) return;
+        const p = realityCorrupted ? Math.max(0.7, scrollProgress) : scrollProgress;
+        if (p > 0.45 && this.ctx) {
+          const vol = lerp(0.2, 0.65, (p - 0.45) / 0.55);
+          const thump = (delay, v) => {
+            const now = this.ctx.currentTime + delay;
+            const osc = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(64, now);
+            osc.frequency.exponentialRampToValueAtTime(24, now + 0.14);
+            g.gain.setValueAtTime(0.001, now);
+            g.gain.linearRampToValueAtTime(v, now + 0.02);
+            g.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+            osc.connect(g);
+            g.connect(this.masterGain);
+            osc.start(now);
+            osc.stop(now + 0.24);
+          };
+          thump(0, vol);
+          thump(0.19, vol * 0.65);
+        }
+        this.heartbeatTimer = setTimeout(() => this.scheduleHeartbeat(), p > 0.72 ? 660 : 1150);
+      },
+
+      playJumpscareSfx(pitchMult = 1.0) {
+        if (!this.ctx) this.start();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+
+        // Sub-bass slam
+        const sub = this.ctx.createOscillator();
+        const subG = this.ctx.createGain();
+        sub.type = 'sine';
+        sub.frequency.setValueAtTime(115 * pitchMult, now);
+        sub.frequency.exponentialRampToValueAtTime(22, now + 0.55);
+        subG.gain.setValueAtTime(0.95, now);
+        subG.gain.exponentialRampToValueAtTime(0.001, now + 0.65);
+        sub.connect(subG);
+        subG.connect(this.compressor);
+        sub.start(now);
+        sub.stop(now + 0.68);
+
+        // Dissonant shriek cluster
+        [680, 725, 1390, 2050].forEach((freq) => {
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(freq * pitchMult, now);
+          osc.frequency.linearRampToValueAtTime(freq * pitchMult * 1.22, now + 0.55);
+          g.gain.setValueAtTime(0.28, now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.62);
+          osc.connect(g);
+          g.connect(this.compressor);
+          osc.start(now);
+          osc.stop(now + 0.65);
+        });
+      },
+
+      stop() {
+        this.isPlaying = false;
+        clearTimeout(this.knockTimer);
+        clearTimeout(this.heartbeatTimer);
+        if (this.ctx) {
+          try { this.ctx.close(); } catch (e) {}
+          this.ctx = null;
+        }
+        document.getElementById('audio-toggle-btn').textContent = '🎧 音效: 关';
+      }
+    };
+
+    const trapModal = document.getElementById('audio-trap-modal');
+    document.getElementById('unlock-audio-btn').addEventListener('click', () => {
+      audioEngine.start();
+      trapModal.style.opacity = '0';
+      setTimeout(() => trapModal.style.display = 'none', 450);
+    });
+    document.getElementById('silent-browse-btn').addEventListener('click', () => {
+      trapModal.style.opacity = '0';
+      setTimeout(() => trapModal.style.display = 'none', 450);
+    });
+    document.getElementById('audio-toggle-btn').addEventListener('click', () => {
+      if (audioEngine.isPlaying) audioEngine.stop();
+      else audioEngine.start();
+    });
+
+    /*************************************************************************
+     * 3. DENSE BLOOD-RED CHAOTIC LEFT & RIGHT TEXT RAILS
+     *************************************************************************/
+    const horrorPhrases = [
+      '别回头', '门没锁', '它在床底', '看着我', '你身后有人',
+      '别关掉', '不要睡', '听见呼吸了吗', '我在你背后', '03:14',
+      '醒不过来了', '求你回头看看', '你逃不掉', '它在笑', '别闭眼'
+    ];
+    const zalgoMarks = ['\u030d', '\u030e', '\u0304', '\u0305', '\u033f', '\u0311', '\u0306', '\u0310', '\u0352', '\u0334', '\u0336'];
+    const bloodColors = ['#ff0000', '#cc0000', '#8a0000', '#dc2626', '#991b1b'];
+
+    function zalgoify(str, intensity = 2) {
+      let out = '';
+      for (const ch of str) {
+        out += ch;
+        for (let i = 0; i < intensity; i++) {
+          if (Math.random() < 0.65) {
+            out += zalgoMarks[Math.floor(Math.random() * zalgoMarks.length)];
+          }
+        }
+      }
+      return out;
+    }
+
+    function populateHorrorRail(container) {
+      container.innerHTML = '';
+      const count = 18;
+      for (let i = 0; i < count; i++) {
+        const el = document.createElement('span');
+        const isVert = Math.random() < 0.48;
+        const phrase = horrorPhrases[Math.floor(Math.random() * horrorPhrases.length)];
+        el.className = `chaos-frag chaos-anim ${isVert ? 'chaos-vertical' : ''}`;
+        el.textContent = Math.random() < 0.55 ? zalgoify(phrase, 2) : phrase;
+        el.style.top = `${Math.random() * 94}%`;
+        el.style.left = `${Math.random() * 62}%`;
+        el.style.color = bloodColors[Math.floor(Math.random() * bloodColors.length)];
+        el.style.fontSize = `${(0.78 + Math.random() * 1.15).toFixed(2)}rem`;
+        el.style.setProperty('--rot', `${(Math.random() * 26 - 13).toFixed(1)}deg`);
+        el.style.setProperty('--dur', `${(0.9 + Math.random() * 1.8).toFixed(2)}s`);
+        el.style.setProperty('--base-op', `${(0.55 + Math.random() * 0.45).toFixed(2)}`);
+        container.appendChild(el);
+      }
+    }
+
+    const leftRail = document.getElementById('left-horror-rail');
+    const rightRail = document.getElementById('right-horror-rail');
+    populateHorrorRail(leftRail);
+    populateHorrorRail(rightRail);
+
+    // Dynamically scramble & teleport blood-red fragments
+    setInterval(() => {
+      const eff = realityCorrupted ? 1 : scrollProgress;
+      if (eff < 0.5) return;
+      [leftRail, rightRail].forEach((rail) => {
+        const children = rail.children;
+        const flips = eff > 0.72 ? 5 : 2;
+        for (let k = 0; k < flips; k++) {
+          const el = children[Math.floor(Math.random() * children.length)];
+          if (!el) continue;
+          const phrase = horrorPhrases[Math.floor(Math.random() * horrorPhrases.length)];
+          el.textContent = eff > 0.75 ? zalgoify(phrase, 3) : phrase;
+          el.style.top = `${Math.random() * 94}%`;
+          el.style.left = `${Math.random() * 62}%`;
+          el.style.color = bloodColors[Math.floor(Math.random() * bloodColors.length)];
+        }
+      });
+    }, 520);
+
+    /*************************************************************************
+     * 4. LAYERED HORROR FLICKERING + 120ms SUBLIMINAL FLASHES
+     *************************************************************************/
+    const flickerOverlay = document.getElementById('flicker-overlay');
+    const subliminalOverlay = document.getElementById('subliminal-overlay');
+    const subliminalText = document.getElementById('subliminal-text');
+    const subliminalWords = ['快回头', '别动', '门没锁', '它在看你', '别关掉'];
+
+    function scheduleFlicker() {
+      const eff = realityCorrupted ? 1 : scrollProgress;
+      if (eff >= 0.55) {
+        const isCrimson = Math.random() < 0.35;
+        flickerOverlay.style.background = isCrimson ? 'rgba(130, 0, 0, 0.58)' : '#000000';
+        flickerOverlay.style.opacity = isCrimson ? '0.85' : '0.92';
+
+        // Occasional 120ms subliminal blood-red text flash during dip
+        if (eff >= 0.7 && Math.random() < 0.38) {
+          subliminalText.textContent = subliminalWords[Math.floor(Math.random() * subliminalWords.length)];
+          subliminalOverlay.classList.add('show');
+          setTimeout(() => subliminalOverlay.classList.remove('show'), 120);
+        }
+
+        const dipMs = 75 + Math.random() * 95;
+        setTimeout(() => {
+          flickerOverlay.style.opacity = '0';
+          // Occasional double-dip like a dying fluorescent bulb
+          if (Math.random() < 0.45) {
+            setTimeout(() => {
+              flickerOverlay.style.opacity = '0.78';
+              setTimeout(() => { flickerOverlay.style.opacity = '0'; }, 65);
+            }, 90);
+          }
+        }, dipMs);
+      }
+      const nextDelay = eff > 0.78 ? (1100 + Math.random() * 2100) : (2200 + Math.random() * 3200);
+      flickerTimer = setTimeout(scheduleFlicker, nextDelay);
+    }
+
+    /*************************************************************************
+     * 5. 5 DISTINCT PROCEDURAL CANVAS JUMPSCARE VARIANTS
+     *************************************************************************/
+    const jsOverlay = document.getElementById('jumpscare-overlay');
+    const jsCanvas = document.getElementById('jumpscareCanvas');
+    const jsCtx = jsCanvas.getContext('2d');
+    let jumpscareActive = false;
+
+    function drawJumpscareFrame(ctx, w, h, variant, caption) {
+      const cx = w * 0.5;
+      const cy = h * 0.48;
+      const s = Math.min(w, h) * 0.004;
+
+      if (variant === 'negative') {
+        ctx.fillStyle = '#f4f4f4';
+      } else if (variant === 'nvg') {
+        ctx.fillStyle = '#021206';
+      } else if (variant === 'crimson') {
+        ctx.fillStyle = '#140000';
+      } else {
+        ctx.fillStyle = '#000000';
+      }
+      ctx.fillRect(0, 0, w, h);
+
+      // Static VHS noise & horizontal tears
+      for (let i = 0; i < 650; i++) {
+        ctx.fillStyle = variant === 'nvg'
+          ? `rgba(74, 222, 128, ${Math.random() * 0.35})`
+          : variant === 'crimson'
+          ? `rgba(255, 0, 0, ${Math.random() * 0.35})`
+          : `rgba(220, 220, 220, ${Math.random() * 0.25})`;
+        ctx.fillRect(Math.random() * w, Math.random() * h, Math.random() * 28 + 2, 2);
+      }
+
+      if (variant === 'eyes') {
+        // Variant 5: Massive bloodshot staring eyes filling viewport
+        [-88 * s, 88 * s].forEach((ox) => {
+          ctx.fillStyle = '#e5e5e5';
+          ctx.beginPath();
+          ctx.ellipse(cx + ox, cy, 68 * s, 40 * s, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Bloodshot veins
+          ctx.strokeStyle = 'rgba(200, 0, 0, 0.75)';
+          ctx.lineWidth = 2.2 * s;
+          for (let v = 0; v < 8; v++) {
+            const ang = (v / 8) * Math.PI * 2;
+            ctx.beginPath();
+            ctx.moveTo(cx + ox + Math.cos(ang) * 62 * s, cy + Math.sin(ang) * 34 * s);
+            ctx.lineTo(cx + ox + Math.cos(ang) * 28 * s, cy + Math.sin(ang) * 18 * s);
+            ctx.stroke();
+          }
+
+          // Piercing tiny black/red iris & pinpoint pupil
+          ctx.fillStyle = '#990000';
+          ctx.beginPath();
+          ctx.arc(cx + ox, cy, 20 * s, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#000000';
+          ctx.beginPath();
+          ctx.arc(cx + ox, cy, 7 * s, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      } else {
+        // Gaunt distorted uncanny face
+        const faceGrad = ctx.createRadialGradient(cx, cy - 10 * s, 10 * s, cx, cy, 160 * s);
+        if (variant === 'negative') {
+          faceGrad.addColorStop(0, '#111111');
+          faceGrad.addColorStop(0.65, '#333333');
+          faceGrad.addColorStop(1, '#ffffff');
+        } else if (variant === 'nvg') {
+          faceGrad.addColorStop(0, '#86efac');
+          faceGrad.addColorStop(0.6, '#14532d');
+          faceGrad.addColorStop(1, '#021206');
+        } else if (variant === 'crimson') {
+          faceGrad.addColorStop(0, '#ff2a2a');
+          faceGrad.addColorStop(0.6, '#7f1d1d');
+          faceGrad.addColorStop(1, '#140000');
+        } else {
+          faceGrad.addColorStop(0, '#ededed');
+          faceGrad.addColorStop(0.6, '#7a7a7a');
+          faceGrad.addColorStop(1, '#000000');
+        }
+
+        ctx.fillStyle = faceGrad;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, 114 * s, 158 * s, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Hollow sockets
+        ctx.fillStyle = variant === 'negative' ? '#ffffff' : '#000000';
+        ctx.beginPath();
+        ctx.ellipse(cx - 46 * s, cy - 30 * s, 34 * s, 28 * s, -0.15, 0, Math.PI * 2);
+        ctx.ellipse(cx + 46 * s, cy - 30 * s, 34 * s, 28 * s, 0.15, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Glowing pinpoint pupils
+        ctx.fillStyle = variant === 'negative' ? '#ff0000' : '#ffffff';
+        ctx.shadowColor = variant === 'nvg' ? '#4ade80' : '#ff0000';
+        ctx.shadowBlur = 18;
+        ctx.beginPath();
+        ctx.arc(cx - 44 * s, cy - 30 * s, 5.5 * s, 0, Math.PI * 2);
+        ctx.arc(cx + 44 * s, cy - 30 * s, 5.5 * s, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+
+        // Stretched screaming mouth
+        ctx.fillStyle = variant === 'negative' ? '#ffffff' : '#000000';
+        ctx.beginPath();
+        ctx.ellipse(cx, cy + 62 * s, 72 * s, 60 * s, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Jagged teeth lines
+        ctx.strokeStyle = variant === 'negative' ? '#000' : 'rgba(225,225,225,0.5)';
+        ctx.lineWidth = 2.2 * s;
+        for (let t = -52; t <= 52; t += 14) {
+          ctx.beginPath();
+          ctx.moveTo(cx + t * s, cy + 10 * s);
+          ctx.lineTo(cx + t * s, cy + 30 * s);
+          ctx.stroke();
+        }
+      }
+
+      // Optional stark blood-red caption
+      if (caption) {
+        ctx.font = `900 ${Math.max(26, Math.round(w * 0.055))}px "Noto Sans SC", sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#ff0000';
+        ctx.shadowColor = '#000000';
+        ctx.shadowBlur = 18;
+        ctx.fillText(caption, cx, h * 0.86);
+        ctx.shadowBlur = 0;
+      }
+    }
+
+    function triggerJumpscare(variant = 'pale', caption = '', durationFrames = 38) {
+      if (jumpscareActive) return;
+      jumpscareActive = true;
+      resizeCanvas(jsCanvas);
+      jsOverlay.classList.add('active');
+      const pitch = variant === 'negative' ? 1.18 : variant === 'crimson' ? 0.88 : 1.0;
+      audioEngine.playJumpscareSfx(pitch);
+
+      let frame = 0;
+      const anim = () => {
+        if (frame < durationFrames) {
+          drawJumpscareFrame(jsCtx, jsCanvas.parentElement.clientWidth, jsCanvas.parentElement.clientHeight, variant, caption);
+          frame++;
+          requestAnimationFrame(anim);
+        } else {
+          jsOverlay.classList.remove('active');
+          jumpscareActive = false;
+        }
+      };
+      anim();
+    }
+
+    // JUMPSCARE 1: Bait Button (~42%)
+    const js1Btn = document.getElementById('js1-bait-btn');
+    const js1Status = document.getElementById('js1-status');
+    let js1Scanning = false;
+    js1Btn.addEventListener('click', () => {
+      if (js1Scanning) return;
+      js1Scanning = true;
+      js1Btn.disabled = true;
+      js1Status.textContent = '正在扫描面部微表情与昨晚 03:14 录音...';
+      setTimeout(() => {
+        js1Status.textContent = '⚠ 检测到异常呼吸声 · 你身后有人！';
+        js1Status.className = 'text-xs sm:text-sm font-mono-tech text-red-500 font-bold';
+      }, 750);
+      setTimeout(() => {
+        triggerJumpscare('pale', '听见了吗？', 40);
+        js1Scanning = false;
+        js1Btn.disabled = false;
+      }, 1400);
+    });
+
+    // JUMPSCARE 2: CCTV Zoom Button (~58%)
+    document.getElementById('cctv-zoom-btn').addEventListener('click', () => {
+      js2CctvFired = true;
+      cctvState = 3;
+      triggerJumpscare('nvg', '它看见你了', 38);
+    });
+
+    /*************************************************************************
+     * 6. SCROLL ESCALATION ENGINE (0% -> 100% + ESCAPE PUNISHMENT)
+     *************************************************************************/
+    function updateScroll() {
+      const docH = document.documentElement.scrollHeight - window.innerHeight;
+      const rawP = docH > 0 ? Math.max(0, Math.min(1, window.scrollY / docH)) : 0;
+      scrollProgress = rawP;
+
+      // 25%–55%: Fake System Green Camera Indicator
+      if (rawP >= 0.30 && !camToastShown) {
+        camToastShown = true;
+        const pill = document.getElementById('fake-cam-pill');
+        pill.classList.remove('hidden');
+        pill.classList.add('flex');
+        const toast = document.getElementById('cam-toast');
+        toast.classList.add('show');
+        setTimeout(() => toast.classList.remove('show'), 4800);
+      }
+
+      // ~62%: Auto CCTV Lunge Jumpscare 2 if user scrolled past without clicking zoom
+      if (rawP >= 0.62 && !js2CctvFired) {
+        js2CctvFired = true;
+        triggerJumpscare('nvg', '', 34);
+      }
+
+      // ~76%: Scroll Ambush Jumpscare 3 (Inverted negative screaming face)
+      if (rawP >= 0.76 && !js3ScrollFired) {
+        js3ScrollFired = true;
+        triggerJumpscare('negative', '别往下看了', 38);
+      }
+
+      // ~85%: Scroll Resistance
+      if (rawP >= 0.85 && !resistFired) {
+        resistFired = true;
+        const resist = document.getElementById('resist-overlay');
+        resist.classList.add('active');
+        document.body.style.overflow = 'hidden';
+        setTimeout(() => {
+          resist.classList.remove('active');
+          document.body.style.overflow = '';
+        }, 1200);
+      }
+
+      // ~88%: PERMANENT REALITY CORRUPTION
+      if (rawP >= 0.88 && !realityCorrupted) {
+        activateRealityCorruption();
+      }
+
+      // JUMPSCARE 4: Escape Punishment (Scrolling back up past 45% after corruption)
+      if (realityCorrupted && rawP < 0.45 && !js4EscapeFired) {
+        js4EscapeFired = true;
+        triggerJumpscare('crimson', '你想去哪？', 44);
+      }
+
+      const p = realityCorrupted ? Math.max(0.78, rawP) : rawP;
+      let bgR, bgG, bgB, txR, txG, txB, muR, muG, muB, acR, acG, acB;
+
+      if (p < 0.25) {
+        const t = p / 0.25;
+        bgR = lerp(250, 218, t); bgG = lerp(247, 224, t); bgB = lerp(242, 232, t);
+        txR = lerp(24, 28, t);   txG = lerp(24, 34, t);   txB = lerp(27, 44, t);
+        muR = lerp(107, 94, t);  muG = lerp(114, 102, t); muB = lerp(128, 118, t);
+        acR = lerp(79, 82, t);   acG = lerp(70, 88, t);   acB = lerp(229, 175, t);
+      } else if (p < 0.55) {
+        const t = (p - 0.25) / 0.30;
+        bgR = lerp(218, 14, t);  bgG = lerp(224, 16, t);  bgB = lerp(232, 20, t);
+        txR = lerp(28, 232, t);  txG = lerp(34, 234, t);  txB = lerp(44, 238, t);
+        muR = lerp(94, 145, t);  muG = lerp(102, 150, t); muB = lerp(118, 160, t);
+        acR = lerp(82, 205, t);  acG = lerp(88, 30, t);   acB = lerp(175, 38, t);
+      } else {
+        const t = (p - 0.55) / 0.45;
+        bgR = lerp(14, 3, t);    bgG = lerp(16, 1, t);    bgB = lerp(20, 1, t);
+        txR = lerp(232, 248, t); txG = lerp(234, 235, t); txB = lerp(238, 235, t);
+        muR = lerp(145, 145, t); muG = lerp(150, 105, t); muB = lerp(160, 105, t);
+        acR = lerp(205, 255, t); acG = lerp(30, 0, t);    acB = lerp(38, 0, t);
+      }
+
+      const root = document.documentElement.style;
+      root.setProperty('--bg-color', `rgb(${Math.round(bgR)}, ${Math.round(bgG)}, ${Math.round(bgB)})`);
+      root.setProperty('--text-color', `rgb(${Math.round(txR)}, ${Math.round(txG)}, ${Math.round(txB)})`);
+      root.setProperty('--muted-color', `rgb(${Math.round(muR)}, ${Math.round(muG)}, ${Math.round(muB)})`);
+      root.setProperty('--accent-color', `rgb(${Math.round(acR)}, ${Math.round(acG)}, ${Math.round(acB)})`);
+
+      if (p < 0.36) {
+        root.setProperty('--card-bg', `rgba(255, 255, 255, ${lerp(0.86, 0.55, p / 0.36).toFixed(2)})`);
+        root.setProperty('--card-border', `rgba(24, 24, 27, 0.08)`);
+      } else {
+        const dt = (p - 0.36) / 0.64;
+        root.setProperty('--card-bg', `rgba(12, 6, 8, ${lerp(0.68, 0.9, dt).toFixed(2)})`);
+        root.setProperty('--card-border', `rgba(${Math.round(lerp(90, 235, dt))}, ${Math.round(lerp(90, 18, dt))}, ${Math.round(lerp(105, 18, dt))}, ${lerp(0.22, 0.52, dt).toFixed(2)})`);
+      }
+
+      root.setProperty('--vignette-opacity', (p < 0.28 ? 0 : lerp(0, 0.94, (p - 0.28) / 0.72)).toFixed(3));
+      root.setProperty('--blood-vignette', (p < 0.58 ? 0 : lerp(0, 0.9, (p - 0.58) / 0.42)).toFixed(3));
+      root.setProperty('--scanline-opacity', (p < 0.48 ? 0 : lerp(0, 0.52, (p - 0.48) / 0.52)).toFixed(3));
+      root.setProperty('--aberration', `${(p < 0.55 ? 0 : lerp(0, 3.8, (p - 0.55) / 0.45)).toFixed(2)}px`);
+
+      // Left & Right Blood-Red Chaotic Text Rails opacity
+      const railOp = p < 0.50 ? 0 : p < 0.70 ? lerp(0.12, 0.5, (p - 0.50) / 0.20) : 0.96;
+      root.setProperty('--rail-opacity', railOp.toFixed(2));
+
+      document.getElementById('nav-moon').setAttribute('opacity', Math.max(0, 1 - p * 2.3).toFixed(2));
+      document.getElementById('nav-eye').setAttribute('opacity', Math.max(0, Math.min(1, (p - 0.28) * 2.2)).toFixed(2));
+      document.getElementById('bg-eyes-canvas').style.opacity = p > 0.62 ? Math.min(0.88, (p - 0.62) * 2.8).toFixed(2) : '0';
+
+      if (audioEngine.isPlaying) audioEngine.updateScroll(p);
+    }
+
+    window.addEventListener('scroll', () => requestAnimationFrame(updateScroll), { passive: true });
+
+    /*************************************************************************
+     * 7. PERMANENT REALITY CORRUPTION + JUMPSCARE 5 (TAB / IDLE TRAP)
+     *************************************************************************/
+    function activateRealityCorruption() {
+      realityCorrupted = true;
+      document.body.classList.add('corrupted');
+
+      document.getElementById('hero-pill-text').textContent = 'SOMNA OS 4.2 · 卧室门已从外部锁死';
+      const ht = document.getElementById('hero-title');
+      ht.textContent = '不要回头看。它就在你身后。';
+      ht.classList.add('text-red-600', 'glitch-active');
+      document.getElementById('hero-desc').textContent = '你试图滑回顶部逃跑。但已经太晚了，你刚才看见它了，它也记住你的脸了。';
+      document.getElementById('hero-cta').textContent = '无路可逃';
+
+      const ws = document.getElementById('widget-status');
+      ws.textContent = '状态：正在注视你';
+      ws.classList.add('text-red-500');
+      document.getElementById('widget-dot').className = 'w-3 h-3 rounded-full bg-red-600 animate-ping';
+      const scoreEl = document.getElementById('widget-score');
+      scoreEl.innerHTML = '00<span class="text-xl font-normal ml-1">分</span>';
+      scoreEl.style.color = '#ff0000';
+      const subEl = document.getElementById('widget-score-sub');
+      subEl.textContent = '你醒不过来了';
+      subEl.className = 'text-xs mt-2 text-red-500 font-bold';
+      document.getElementById('widget-hr').textContent = '154 bpm';
+      document.getElementById('widget-hr').classList.add('text-red-500');
+      document.getElementById('widget-dev').textContent = '就在你身后';
+      document.getElementById('widget-dev').classList.add('text-red-500');
+
+      // Dynamic creepy document.title cycling
+      const titles = ['别回头', '它在你身后', '门没锁', 'Somna 正在看着你'];
+      let idx = 0;
+      clearInterval(titleCycleTimer);
+      titleCycleTimer = setInterval(() => {
+        document.title = titles[idx++ % titles.length];
+      }, 1500);
+
+      if (!entityTypingStarted) {
+        entityTypingStarted = true;
+        const msg = '> 你以为关掉网页就安全了吗？别回头。';
+        const target = document.getElementById('abyss-terminal-text');
+        target.textContent = '';
+        let i = 0;
+        const t = setInterval(() => {
+          if (i < msg.length) target.textContent += msg[i++];
+          else clearInterval(t);
+        }, 85);
+      }
+
+      resetIdleTrap();
+    }
+
+    // JUMPSCARE 5A: Tab-Return Trap
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && realityCorrupted && !js5TabIdleFired) {
+        js5TabIdleFired = true;
+        triggerJumpscare('eyes', '逃去别的标签页也没用', 42);
+      }
+    });
+
+    // JUMPSCARE 5B: 9-Second Idle Trap in Corrupted State
+    function resetIdleTrap() {
+      clearTimeout(idleTimer);
+      if (realityCorrupted && !js5TabIdleFired) {
+        idleTimer = setTimeout(() => {
+          if (realityCorrupted && !js5TabIdleFired && !document.hidden) {
+            js5TabIdleFired = true;
+            triggerJumpscare('eyes', '别一动不动，我知道你醒着', 42);
+          }
+        }, 9000);
+      }
+    }
+    ['mousemove', 'scroll', 'touchstart', 'keydown'].forEach((ev) => {
+      window.addEventListener(ev, resetIdleTrap, { passive: true });
+    });
+
+    /*************************************************************************
+     * 8. REAL DEVICE FINGERPRINTING & LIVE CLOCK
+     *************************************************************************/
+    function initFingerprint() {
+      const ua = navigator.userAgent;
+      let os = 'Desktop / Unknown';
+      if (/iPhone|iPad/i.test(ua)) os = 'iOS 设备';
+      else if (/Android/i.test(ua)) os = 'Android 设备';
+      else if (/Mac OS X/i.test(ua)) os = 'macOS';
+      else if (/Windows/i.test(ua)) os = 'Windows';
+      else if (/Linux/i.test(ua)) os = 'Linux';
+
+      document.getElementById('fp-os').textContent = os;
+      document.getElementById('fp-res').textContent = `${window.screen.width} × ${window.screen.height}`;
+      try {
+        document.getElementById('fp-tz').textContent = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Shanghai';
+      } catch (e) {
+        document.getElementById('fp-tz').textContent = '本地时区';
+      }
+
+      if (navigator.getBattery) {
+        navigator.getBattery().then((bat) => {
+          const updateBat = () => {
+            document.getElementById('fp-bat').textContent = `${Math.round(bat.level * 100)}% ${bat.charging ? '(充电中)' : ''}`;
+          };
+          updateBat();
+          bat.addEventListener('levelchange', updateBat);
+        }).catch(() => {
+          document.getElementById('fp-bat').textContent = '电量偏低';
+        });
+      } else {
+        document.getElementById('fp-bat').textContent = '已接管电源监测';
+      }
+    }
+
+    setInterval(() => {
+      secondsOnPage++;
+      const nowStr = new Date().toTimeString().split(' ')[0];
+      document.getElementById('hud-clock').textContent = nowStr;
+      document.getElementById('cctv-time').textContent = nowStr;
+      document.getElementById('fp-stay').textContent = `${secondsOnPage} 秒`;
+    }, 1000);
+
+    /*************************************************************************
+     * 9. INTERACTIVE INFRARED NIGHT-VISION CCTV CANVAS
+     *************************************************************************/
+    const cctvCanvas = document.getElementById('cctvCanvas');
+    const cctvCtx = cctvCanvas.getContext('2d');
+    let cctvState = 0;
+    let cctvTimer = 0;
+    let cctvActive = false;
+
+    function drawCCTV() {
+      const w = cctvCanvas.parentElement.clientWidth;
+      const h = cctvCanvas.parentElement.clientHeight;
+      const rect = cctvCanvas.getBoundingClientRect();
+      if (rect.top < window.innerHeight * 0.8 && rect.bottom > 0) cctvActive = true;
+
+      if (cctvActive) {
+        cctvTimer++;
+        if (cctvTimer === 70) {
+          cctvState = 1;
+          document.getElementById('cctv-dist').textContent = '2.4m';
+        } else if (cctvTimer === 210) {
+          cctvState = 2;
+        } else if (cctvTimer === 235) {
+          cctvState = 3;
+          document.getElementById('cctv-status').textContent = '⚠ 目标已贴近镜头 · 正在直视你';
+          document.getElementById('cctv-status').className = 'text-red-500 font-bold';
+          document.getElementById('cctv-dist').textContent = '0.1m';
+        }
+      }
+
+      cctvCtx.fillStyle = '#030a05';
+      cctvCtx.fillRect(0, 0, w, h);
+
+      if (cctvState === 2) {
+        for (let i = 0; i < 600; i++) {
+          cctvCtx.fillStyle = `rgba(134, 239, 172, ${Math.random() * 0.5})`;
+          cctvCtx.fillRect(Math.random() * w, Math.random() * h, 14, 2);
+        }
+      } else {
+        const doorX = w * 0.62, doorY = h * 0.14, doorW = w * 0.22, doorH = h * 0.68;
+        cctvCtx.fillStyle = '#010302';
+        cctvCtx.fillRect(doorX, doorY, doorW, doorH);
+        cctvCtx.strokeStyle = 'rgba(74, 222, 128, 0.22)';
+        cctvCtx.strokeRect(doorX, doorY, doorW, doorH);
+
+        cctvCtx.fillStyle = 'rgba(20, 52, 32, 0.45)';
+        cctvCtx.fillRect(0, h * 0.68, w * 0.48, h * 0.32);
+
+        if (cctvState === 1) {
+          const px = doorX + 16, py = doorY + doorH * 0.34;
+          cctvCtx.fillStyle = 'rgba(180, 225, 195, 0.28)';
+          cctvCtx.beginPath();
+          cctvCtx.ellipse(px, py, 16, 22, 0, 0, Math.PI * 2);
+          cctvCtx.fill();
+          cctvCtx.fillStyle = '#ffffff';
+          cctvCtx.beginPath();
+          cctvCtx.arc(px - 5, py - 2, 2.2, 0, Math.PI * 2);
+          cctvCtx.arc(px + 5, py - 2, 2.2, 0, Math.PI * 2);
+          cctvCtx.fill();
+        } else if (cctvState === 3) {
+          const cx = w * 0.5, cy = h * 0.52;
+          const grad = cctvCtx.createRadialGradient(cx, cy, 10, cx, cy, h * 0.42);
+          grad.addColorStop(0, 'rgba(195, 240, 210, 0.4)');
+          grad.addColorStop(0.7, 'rgba(20, 45, 28, 0.2)');
+          grad.addColorStop(1, 'rgba(0,0,0,0)');
+          cctvCtx.fillStyle = grad;
+          cctvCtx.beginPath();
+          cctvCtx.ellipse(cx, cy, h * 0.3, h * 0.42, 0, 0, Math.PI * 2);
+          cctvCtx.fill();
+
+          cctvCtx.fillStyle = '#010502';
+          cctvCtx.beginPath();
+          cctvCtx.ellipse(cx - 46, cy - 22, 24, 18, 0, 0, Math.PI * 2);
+          cctvCtx.ellipse(cx + 46, cy - 22, 24, 18, 0, 0, Math.PI * 2);
+          cctvCtx.fill();
+
+          cctvCtx.fillStyle = '#ffffff';
+          cctvCtx.shadowColor = '#86efac';
+          cctvCtx.shadowBlur = 14;
+          cctvCtx.beginPath();
+          cctvCtx.arc(cx - 46, cy - 22, 4.5, 0, Math.PI * 2);
+          cctvCtx.arc(cx + 46, cy - 22, 4.5, 0, Math.PI * 2);
+          cctvCtx.fill();
+          cctvCtx.shadowBlur = 0;
+        }
+      }
+
+      cctvCtx.fillStyle = 'rgba(74, 222, 128, 0.14)';
+      for (let i = 0; i < 140; i++) {
+        cctvCtx.fillRect(Math.random() * w, Math.random() * h, 2, 2);
+      }
+      requestAnimationFrame(drawCCTV);
+    }
+
+    /*************************************************************************
+     * 10. CURSOR-TRACKING ABYSS EYES & BOTTOM ENTITY CANVAS
+     *************************************************************************/
+    const bgEyesCanvas = document.getElementById('bg-eyes-canvas');
+    const bgEyesCtx = bgEyesCanvas.getContext('2d');
+    const entityCanvas = document.getElementById('entityCanvas');
+    const entityCtx = entityCanvas.getContext('2d');
+
+    const eyePairs = [
+      { x: 0.22, y: 0.24, s: 0.85 },
+      { x: 0.78, y: 0.26, s: 0.9 },
+      { x: 0.24, y: 0.74, s: 0.95 },
+      { x: 0.76, y: 0.78, s: 0.85 }
+    ];
+
+    window.addEventListener('mousemove', (e) => {
+      pointer.x = e.clientX / window.innerWidth;
+      pointer.y = e.clientY / window.innerHeight;
+    }, { passive: true });
+    window.addEventListener('touchmove', (e) => {
+      if (e.touches && e.touches[0]) {
+        pointer.x = e.touches[0].clientX / window.innerWidth;
+        pointer.y = e.touches[0].clientY / window.innerHeight;
+      }
+    }, { passive: true });
+
+    function drawBgEyes() {
+      const w = window.innerWidth, h = window.innerHeight;
+      bgEyesCtx.clearRect(0, 0, w, h);
+      eyePairs.forEach((pair) => {
+        const cx = pair.x * w, cy = pair.y * h;
+        const clampedX = Math.max(-7, Math.min(7, (pointer.x * w - cx) * 0.012));
+        const clampedY = Math.max(-4, Math.min(4, (pointer.y * h - cy) * 0.012));
+        [-22 * pair.s, 22 * pair.s].forEach((offset) => {
+          bgEyesCtx.fillStyle = 'rgba(220, 200, 200, 0.16)';
+          bgEyesCtx.beginPath();
+          bgEyesCtx.ellipse(cx + offset, cy, 14 * pair.s, 8 * pair.s, 0, 0, Math.PI * 2);
+          bgEyesCtx.fill();
+          bgEyesCtx.fillStyle = '#ff2222';
+          bgEyesCtx.beginPath();
+          bgEyesCtx.arc(cx + offset + clampedX, cy + clampedY, 3 * pair.s, 0, Math.PI * 2);
+          bgEyesCtx.fill();
+        });
+      });
+      requestAnimationFrame(drawBgEyes);
+    }
+
+    let entityPhase = 0;
+    function drawEntity() {
+      const w = entityCanvas.parentElement.clientWidth;
+      const h = entityCanvas.parentElement.clientHeight;
+      entityPhase += 0.025;
+
+      entityCtx.fillStyle = '#000000';
+      entityCtx.fillRect(0, 0, w, h);
+
+      const cx = w * 0.5;
+      const cy = h * 0.46 + Math.sin(entityPhase) * 8;
+      const s = Math.min(w, h) * 0.0026;
+
+      const grad = entityCtx.createRadialGradient(cx, cy, 10, cx, cy, 175 * s);
+      grad.addColorStop(0, 'rgba(210, 190, 195, 0.18)');
+      grad.addColorStop(0.6, 'rgba(150, 10, 15, 0.08)');
+      grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      entityCtx.fillStyle = grad;
+      entityCtx.beginPath();
+      entityCtx.ellipse(cx, cy, 132 * s, 168 * s, 0, 0, Math.PI * 2);
+      entityCtx.fill();
+
+      const spread = 56 * s;
+      entityCtx.fillStyle = '#020202';
+      entityCtx.beginPath();
+      entityCtx.ellipse(cx - spread, cy - 16 * s, 28 * s, 20 * s, 0, 0, Math.PI * 2);
+      entityCtx.ellipse(cx + spread, cy - 16 * s, 28 * s, 20 * s, 0, 0, Math.PI * 2);
+      entityCtx.fill();
+
+      const lx = (pointer.x - 0.5) * 22 * s;
+      const ly = (pointer.y - 0.5) * 14 * s;
+      entityCtx.fillStyle = '#ffffff';
+      entityCtx.shadowColor = '#ff0000';
+      entityCtx.shadowBlur = 18;
+      entityCtx.beginPath();
+      entityCtx.arc(cx - spread + lx, cy - 16 * s + ly, 4.4 * s, 0, Math.PI * 2);
+      entityCtx.arc(cx + spread + lx, cy - 16 * s + ly, 4.4 * s, 0, Math.PI * 2);
+      entityCtx.fill();
+      entityCtx.shadowBlur = 0;
+
+      requestAnimationFrame(drawEntity);
+    }
+
+    /*************************************************************************
+     * 11. SAFETY / RESET HATCH (3x ESC OR RESET BUTTON)
+     *************************************************************************/
+    function resetReality() {
+      audioEngine.stop();
+      clearInterval(titleCycleTimer);
+      clearTimeout(idleTimer);
+      document.title = 'Somna 眠境 — 您的私人深度睡眠伴侣';
+      document.body.classList.remove('corrupted');
+
+      realityCorrupted = false;
+      camToastShown = false;
+      js2CctvFired = false;
+      js3ScrollFired = false;
+      js4EscapeFired = false;
+      js5TabIdleFired = false;
+      resistFired = false;
+      entityTypingStarted = false;
+      cctvState = 0;
+      cctvTimer = 0;
+      cctvActive = false;
+
+      document.getElementById('fake-cam-pill').classList.add('hidden');
+      document.getElementById('fake-cam-pill').classList.remove('flex');
+      document.getElementById('hero-pill-text').textContent = 'Somna OS 4.2 · 荣获 2026 红点设计大奖';
+      const ht = document.getElementById('hero-title');
+      ht.textContent = '您的私人深度睡眠伴侣。';
+      ht.classList.remove('text-red-600', 'glitch-active');
+      document.getElementById('hero-desc').textContent = '融合医用级毫米波雷达与 432Hz 自适应声学算法。从您躺下的那一刻起，Somna 悄然接管卧室光线与声场，让您彻底放心地闭上眼睛。';
+      document.getElementById('hero-cta').textContent = '预约免费体验';
+
+      const ws = document.getElementById('widget-status');
+      ws.textContent = '状态：极度安稳';
+      ws.classList.remove('text-red-500');
+      document.getElementById('widget-dot').className = 'w-3 h-3 rounded-full bg-emerald-500 shadow-[0_0_12px_rgba(16,185,129,0.8)]';
+      document.getElementById('widget-score').innerHTML = '98<span class="text-xl font-normal ml-1">分</span>';
+      document.getElementById('widget-score').style.color = 'var(--accent-color)';
+      document.getElementById('widget-score-sub').textContent = '深度睡眠占比 41% · 零惊醒';
+      document.getElementById('widget-score-sub').className = 'text-xs mt-2 text-emerald-600 font-medium';
+      document.getElementById('widget-hr').textContent = '56 bpm';
+      document.getElementById('widget-hr').classList.remove('text-red-500');
+      document.getElementById('widget-dev').textContent = '你抽屉里的旧手机';
+      document.getElementById('widget-dev').classList.remove('text-red-500');
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      setTimeout(updateScroll, 250);
+    }
+
+    document.getElementById('reset-btn').addEventListener('click', resetReality);
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        escCount++;
+        clearTimeout(escTimer);
+        escTimer = setTimeout(() => escCount = 0, 1200);
+        if (escCount >= 3) {
+          escCount = 0;
+          resetReality();
+        }
+      }
+    });
+
+    /*************************************************************************
+     * 12. CANVAS RESIZE & BOOTSTRAP
+     *************************************************************************/
+    function resizeCanvas(canvas) {
+      const rect = canvas.parentElement ? canvas.parentElement.getBoundingClientRect() : { width: window.innerWidth, height: window.innerHeight };
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+      canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+      canvas.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function handleResize() {
+      resizeCanvas(cctvCanvas);
+      resizeCanvas(entityCanvas);
+      resizeCanvas(jsCanvas);
+      bgEyesCanvas.width = window.innerWidth;
+      bgEyesCanvas.height = window.innerHeight;
+    }
+
+    window.addEventListener('resize', handleResize);
+    window.onload = function () {
+      handleResize();
+      initFingerprint();
+      updateScroll();
+      drawCCTV();
+      drawBgEyes();
+      drawEntity();
+      scheduleFlicker();
+    };
+  </script>
+</body>
+</html>
